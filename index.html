@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>[속보] 세종뉴스 8 | 너튜브</title>
+<meta name="description" content="세종뉴스 8 · 너튜브">
+<meta property="og:type" content="video.other">
+<meta property="og:title" content="[속보] 세종뉴스 8 | 너튜브">
+<meta property="og:description" content="세종뉴스 8 · 조회수 128만회">
+<meta property="og:image" content="https://USERNAME.github.io/neotube/assets/thumb.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 실제 시청 페이지처럼 건조하게
+   IDEA: 너튜브 시청 페이지
+   PICTURE: 화면을 가득 채우는 플레이어, 빨간 진행바
+   COLOUR and TYPE: 거의 검정 바탕, 흰 글씨, 방송 자막 빨강 하나 / Noto Sans KR
+   LAYOUT: 플레이어 → 제목·작가 → 설명 / 오른쪽 장면 목록 (좁으면 아래로) */
+:root{color-scheme:dark;--bg:#0f0f0f;--ink:#f1f1f1;--mut:#aaa;--card:#212121;--line:#303030;--red:#ff0033}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;height:56px;padding:0 max(2vw,16px);background:rgba(15,15,15,.94);backdrop-filter:blur(8px)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:900;font-size:19px;letter-spacing:-.02em;text-decoration:none}
+.logo i{display:grid;place-items:center;width:30px;height:21px;border-radius:6px;background:var(--red)}
+.logo i::after{content:"";border-left:8px solid #fff;border-block:5px solid transparent;margin-left:2px}
+.logo small{font-weight:500;font-size:12px;color:var(--mut)}
+.search{flex:1;max-width:520px;margin:0 auto;display:flex}
+.search input{flex:1;height:40px;border:1px solid var(--line);border-right:0;border-radius:20px 0 0 20px;background:#121212;color:var(--ink);padding:0 16px;font:inherit;font-size:16px}
+.search button{width:60px;height:40px;border:1px solid var(--line);border-radius:0 20px 20px 0;background:#222;color:var(--ink);cursor:pointer}
+.av{flex:none;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#ff0033,#7a0018);display:grid;place-items:center;font-weight:700;font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;max-width:1720px;margin:0 auto;padding:20px max(2vw,16px) 60px}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){main{padding:0 0 40px}.info,.side{padding:0 14px}.search,.logo small{display:none}header{justify-content:space-between}}
+
+/* player */
+.player{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;cursor:pointer;user-select:none}
+@media(max-width:600px){.player{border-radius:0}}
+.player video{width:100%;height:100%;display:block;object-fit:contain;background:#000}
+.big{position:absolute;inset:0;margin:auto;width:72px;height:50px;border:0;border-radius:14px;background:rgba(0,0,0,.65);display:grid;place-items:center;cursor:pointer;transition:background .15s}
+.player:hover .big{background:var(--red)}
+.big::after{content:"";border-left:20px solid #fff;border-block:12px solid transparent;margin-left:5px}
+.player.started .big{display:none}
+.flash{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;opacity:0;pointer-events:none;font-size:14px;font-weight:700}
+.flash.on{animation:fl .55s ease-out}
+@keyframes fl{0%{opacity:1;transform:scale(.8)}100%{opacity:0;transform:scale(1.35)}}
+.ctl{position:absolute;left:0;right:0;bottom:0;padding:40px 12px 6px;background:linear-gradient(transparent,rgba(0,0,0,.75));transition:opacity .25s;cursor:default}
+.player.started.idle .ctl{opacity:0}
+.player.idle.started{cursor:none}
+.bar{position:relative;height:16px;display:flex;align-items:center;cursor:pointer}
+.track{position:relative;width:100%;height:3px;background:rgba(255,255,255,.25);transition:height .1s}
+.bar:hover .track{height:5px}
+.buf,.fill{position:absolute;left:0;top:0;bottom:0}
+.buf{background:rgba(255,255,255,.4)}.fill{background:var(--red)}
+.knob{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:var(--red);transform:scale(0);transition:transform .1s}
+.bar:hover .knob,.bar.drag .knob{transform:scale(1)}
+.mark{position:absolute;top:0;bottom:0;width:3px;background:rgba(0,0,0,.7)}
+.tip{position:absolute;bottom:22px;transform:translateX(-50%);background:rgba(28,28,28,.92);padding:3px 8px;border-radius:4px;font-size:12px;white-space:nowrap;display:none;pointer-events:none}
+.bar:hover .tip{display:block}
+.row{display:flex;align-items:center;gap:2px;height:44px}
+.row button{width:44px;height:44px;border:0;background:none;color:#fff;cursor:pointer;display:grid;place-items:center;border-radius:6px;font:inherit}
+.row button:focus-visible,.big:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.row svg{width:24px;height:24px;fill:#fff}
+.time{font-size:13px;margin-left:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vol{width:0;opacity:0;transition:width .2s,opacity .2s;accent-color:#fff}
+.vg:hover .vol,.vol:focus{width:64px;opacity:1}
+.vg{display:flex;align-items:center}
+.sp{flex:1}
+.row .speed{width:auto;padding:0 8px;font-size:13px;font-weight:700}
+@media(max-width:480px){.vg:hover .vol{width:0;opacity:0}.time{font-size:12px}}
+
+/* info */
+h1{font-size:clamp(18px,2.2vw,21px);line-height:1.3;margin:14px 0 10px;font-weight:700;text-wrap:balance}
+.meta{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.who{display:flex;align-items:center;gap:12px;margin-right:auto}
+.who b{display:block;font-size:16px}.who span{font-size:12px;color:var(--mut)}
+.pill{height:36px;border:0;border-radius:18px;padding:0 16px;font:inherit;font-weight:500;font-size:14px;cursor:pointer;background:#272727;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.pill:hover{background:#3f3f3f}
+.pill.on{background:#fff;color:#0f0f0f}
+.pill.sub{background:#f1f1f1;color:#0f0f0f}.pill.sub.on{background:#272727;color:var(--ink)}
+.desc{margin-top:12px;background:#272727;border-radius:12px;padding:12px 14px;font-size:14px}
+.desc .d1{font-weight:700;margin-bottom:6px}
+.desc p{margin:0 0 8px;max-width:70ch}
+.note{color:var(--mut);font-size:13px;border-top:1px solid #3a3a3a;padding-top:8px;margin-top:4px}
+.ts{color:#3ea6ff;cursor:pointer;background:none;border:0;padding:0;font:inherit}
+.keys{margin-top:18px;color:var(--mut);font-size:13px}
+.keys kbd{display:inline-block;min-width:22px;text-align:center;border:1px solid #444;border-radius:4px;padding:0 5px;margin:0 2px;color:var(--ink);font:12px/20px inherit}
+
+/* side */
+.side h2{font-size:16px;margin:0 0 12px}
+@media(max-width:1000px){.side h2{margin-top:26px}}
+.sc{display:grid;grid-template-columns:168px minmax(0,1fr);gap:10px;padding:4px;border-radius:10px;cursor:pointer;border:0;background:none;color:inherit;text-align:left;font:inherit;width:100%;margin-bottom:8px}
+.sc:hover,.sc.now{background:#272727}
+.sc:focus-visible{outline:2px solid #fff}
+.th{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#222}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th em{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.8);font-style:normal;font-size:12px;font-weight:500;padding:1px 4px;border-radius:4px}
+.sc b{display:block;font-size:14px;line-height:1.35;font-weight:500}
+.sc span{font-size:12px;color:var(--mut)}
+.sc.now span{color:var(--red)}
+footer{max-width:1720px;margin:0 auto;padding:0 max(2vw,16px) 40px;color:#777;font-size:12px}
+@media(prefers-reduced-motion:reduce){.flash.on{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#top"><i></i>너튜브<small>KR</small></a>
+  <form class="search" id="sf"><input id="sq" placeholder="검색" aria-label="검색"><button aria-label="검색">⌕</button></form>
+  <div class="av" aria-hidden="true">나</div>
+</header>
+
+<main id="top">
+  <section>
+    <div class="player" id="pl" tabindex="0" aria-label="영상 플레이어">
+      <video id="v" src="assets/video.mp4" poster="assets/poster.jpg" preload="metadata" playsinline></video>
+      <button class="big" id="big" aria-label="재생"></button>
+      <div class="flash" id="fx"></div>
+      <div class="ctl" id="ctl">
+        <div class="bar" id="bar" role="slider" aria-label="재생 위치" tabindex="0">
+          <div class="track"><div class="buf" id="buf"></div><div class="fill" id="fill"></div><div id="marks"></div></div>
+          <div class="knob" id="knob"></div><div class="tip" id="tip">0:00</div>
+        </div>
+        <div class="row">
+          <button id="pp" aria-label="재생"><svg viewBox="0 0 24 24" id="ppi"><path d="M8 5v14l11-7z"/></svg></button>
+          <button id="nx" aria-label="다음 장면"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zm10-12v12h2V6h-2z"/></svg></button>
+          <div class="vg">
+            <button id="mu" aria-label="음소거"><svg viewBox="0 0 24 24" id="mui"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 7.97v8.05A4.47 4.47 0 0016.5 12zM14 3.23v2.06a7 7 0 010 13.42v2.06A9 9 0 0014 3.23z"/></svg></button>
+            <input class="vol" id="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="볼륨">
+          </div>
+          <span class="time"><span id="cur">0:00</span> / <span id="dur">0:25</span></span>
+          <span class="sp"></span>
+          <button class="speed" id="spd" aria-label="재생 속도">1x</button>
+          <button id="lp" aria-label="반복 재생" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
+          <button id="th" aria-label="영화관 모드"><svg viewBox="0 0 24 24"><path d="M19 6H5a2 2 0 00-2 2v8a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2zm0 10H5V8h14v8z"/></svg></button>
+          <button id="fs" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="info">
+      <h1 id="title">[속보] "피해자 목덜미 물어뜯어"… 기이한 살인사건 발생 / 세종뉴스 8</h1>
+      <div class="meta">
+        <div class="who"><div class="av" style="background:#1d4ed8">8</div><div><b>세종뉴스 8</b><span>구독자 186만명</span></div></div>
+        <button class="pill sub" id="sub">구독</button>
+        <button class="pill" id="like" aria-pressed="false">♡ 좋아요</button>
+        <button class="pill" id="share">링크 복사</button>
+      </div>
+      <div class="desc">
+        <div class="d1">조회수 128만회 · 3시간 전 · <span style="color:var(--red)">#속보</span> #살인사건 #세종뉴스8</div>
+        <p>28일 새벽, 주택가 골목 CCTV에 피해자의 목덜미를 물어뜯는 장면이 포착됐습니다. 해가 뜨자마자 범행 장소를 황급히 빠져나간 용의자는 현장에 손목시계를 떨어뜨린 것으로 추정됩니다. 경찰은 시신도, 피해자도 발견되지 않았다며 기동대를 투입해 주변을 전방위로 수색하고 있습니다.</p>
+        <p><button class="ts" data-t="0">0:00</button> 단독 CCTV 영상<br><button class="ts" data-t="6">0:06</button> 그날 밤 상황 재구성<br><button class="ts" data-t="9">0:09</button> 사건 현장 유류품<br><button class="ts" data-t="15">0:15</button> 기동대 투입, 주변 수색</p>
+        <div class="note">세종뉴스 8 제보 · 카카오톡 '세종뉴스8' 검색</div>
+      </div>
+      <div class="keys" hidden>단축키 <kbd>Space</kbd>/<kbd>K</kbd> 재생 · <kbd>J</kbd><kbd>L</kbd> 5초 이동 · <kbd>M</kbd> 음소거 · <kbd>F</kbd> 전체 화면 · <kbd>T</kbd> 영화관 모드 · <kbd>0</kbd>–<kbd>9</kbd> 구간 이동</div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <h2>이 영상의 장면</h2>
+    <div id="scenes"></div>
+  </aside>
+</main>
+<footer>© 2026 너튜브 · 이 페이지와 영상은 강성은의 미술 작품이며, 화면 속 방송사·사건·인물은 허구입니다.</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const v=$('v'),pl=$('pl'),bar=$('bar'),fill=$('fill'),buf=$('buf'),knob=$('knob'),tip=$('tip');
+const SC=[{t:0,n:'[단독] "피해자 목덜미 물어뜯어"… 기이한 살인사건 발생',img:'assets/s0.jpg'},{t:6,n:'해가 뜨자마자 범행 장소에서 황급히 탈출',img:'assets/s6.jpg'},{t:9,n:'용의자가 떨어뜨린 것으로 추정되는 손목시계 발견',img:'assets/s9.jpg'},{t:15,n:'경찰, \'시신도 피해자도 없다\'… 기동대 투입해 전방위 수색 중',img:'assets/s15.jpg'},{t:21,n:'[뉴스특보] 사건 현장 유류품',img:'assets/s21.jpg'}];
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const D=()=>v.duration||25.33;
+const P='<path d="M8 5v14l11-7z"/>',Pa='<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+
+$('scenes').innerHTML=SC.map((s,i)=>`<button class="sc" data-i="${i}"><div class="th"><img src="${s.img}" alt="" loading="lazy"><em>${fmt(s.t)}</em></div><div><b>${s.n}</b><span>세종뉴스 8 · ${fmt(s.t)}</span></div></button>`).join('');
+const drawMarks=()=>{$('marks').innerHTML=SC.slice(1).map(s=>`<div class="mark" style="left:${s.t/D()*100}%"></div>`).join('')};
+drawMarks();
+
+const flash=t=>{const f=$('fx');f.innerHTML=t;f.classList.remove('on');void f.offsetWidth;f.classList.add('on')};
+const toggle=()=>{if(v.paused){v.play().catch(()=>{})}else v.pause()};
+const seek=t=>{v.currentTime=Math.min(Math.max(0,t),D()-.05);if(v.paused&&pl.classList.contains('started'))return;};
+const go=t=>{seek(t);pl.classList.add('started');v.play().catch(()=>{})};
+
+v.addEventListener('play',()=>{pl.classList.add('started');$('ppi').innerHTML=Pa;$('pp').ariaLabel='일시정지';wake()});
+v.addEventListener('pause',()=>{$('ppi').innerHTML=P;$('pp').ariaLabel='재생';pl.classList.remove('idle')});
+v.addEventListener('loadedmetadata',()=>{$('dur').textContent=fmt(D());drawMarks()});
+v.addEventListener('timeupdate',()=>{
+  const p=v.currentTime/D()*100;fill.style.width=p+'%';knob.style.left=p+'%';$('cur').textContent=fmt(v.currentTime);
+  bar.setAttribute('aria-valuenow',Math.round(v.currentTime));
+  let k=0;SC.forEach((s,i)=>{if(v.currentTime>=s.t)k=i});
+  document.querySelectorAll('.sc').forEach((e,i)=>e.classList.toggle('now',i===k));
+});
+v.addEventListener('progress',()=>{if(v.buffered.length)buf.style.width=v.buffered.end(v.buffered.length-1)/D()*100+'%'});
+
+// click video area
+pl.addEventListener('click',e=>{if(e.target.closest('.ctl'))return;toggle();flash(v.paused?'❚❚':'▶')});
+pl.addEventListener('dblclick',e=>{if(!e.target.closest('.ctl'))fs()});
+$('big').addEventListener('click',e=>{e.stopPropagation();go(v.currentTime)});
+$('pp').addEventListener('click',toggle);
+$('nx').addEventListener('click',()=>{const n=SC.find(s=>s.t>v.currentTime+.5);go(n?n.t:0)});
+
+// progress bar
+const pos=e=>{const r=bar.getBoundingClientRect();return Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))};
+let drag=false;
+bar.addEventListener('pointerdown',e=>{drag=true;bar.classList.add('drag');bar.setPointerCapture(e.pointerId);seek(pos(e)*D())});
+bar.addEventListener('pointermove',e=>{const p=pos(e);tip.style.left=p*100+'%';tip.textContent=fmt(p*D());if(drag)seek(p*D())});
+bar.addEventListener('pointerup',()=>{drag=false;bar.classList.remove('drag')});
+
+// volume
+const muteIcon=()=>{$('mui').style.opacity=v.muted||v.volume===0?.45:1;$('mu').ariaLabel=v.muted?'음소거 해제':'음소거'};
+$('mu').addEventListener('click',()=>{v.muted=!v.muted;muteIcon()});
+$('vol').addEventListener('input',e=>{v.volume=+e.target.value;v.muted=v.volume===0;muteIcon()});
+
+// speed, loop, theater, fullscreen
+const R=[1,1.25,1.5,2,0.5,0.75];let ri=0;
+$('spd').addEventListener('click',()=>{ri=(ri+1)%R.length;v.playbackRate=R[ri];$('spd').textContent=R[ri]+'x'});
+$('lp').addEventListener('click',()=>{v.loop=!v.loop;$('lp').setAttribute('aria-pressed',v.loop);$('lp').style.background=v.loop?'rgba(255,255,255,.18)':'none'});
+const theater=()=>{const m=document.querySelector('main');const on=m.style.gridTemplateColumns==='minmax(0px, 1fr)';m.style.gridTemplateColumns=on?'':'minmax(0,1fr)';};
+$('th').addEventListener('click',theater);
+function fs(){try{if(document.fullscreenElement)document.exitFullscreen();else (pl.requestFullscreen||pl.webkitRequestFullscreen||(()=>v.webkitEnterFullscreen&&v.webkitEnterFullscreen())).call(pl)?.catch?.(()=>{})}catch(e){}}
+$('fs').addEventListener('click',fs);
+
+// idle hide controls
+let it;function wake(){pl.classList.remove('idle');clearTimeout(it);it=setTimeout(()=>{if(!v.paused)pl.classList.add('idle')},2500)}
+pl.addEventListener('pointermove',wake);
+
+// scenes & timestamps
+$('scenes').addEventListener('click',e=>{const b=e.target.closest('.sc');if(b){go(SC[b.dataset.i].t);pl.scrollIntoView({behavior:'smooth',block:'start'})}});
+document.querySelectorAll('.ts').forEach(b=>b.addEventListener('click',()=>{go(+b.dataset.t);pl.scrollIntoView({behavior:'smooth',block:'start'})}));
+
+// keyboard
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input')||e.metaKey||e.ctrlKey)return;
+  const k=e.key.toLowerCase();
+  if(k===' '||k==='k'){e.preventDefault();toggle();flash(v.paused?'❚❚':'▶')}
+  else if(k==='j'||k==='arrowleft'){e.preventDefault();seek(v.currentTime-5);flash('−5')}
+  else if(k==='l'||k==='arrowright'){e.preventDefault();seek(v.currentTime+5);flash('+5')}
+  else if(k==='m'){v.muted=!v.muted;muteIcon();flash(v.muted?'무음':'소리')}
+  else if(k==='f')fs();
+  else if(k==='t')theater();
+  else if(/^[0-9]$/.test(k))seek(D()*(+k)/10);
+  wake();
+});
+
+// buttons under title
+$('sub').addEventListener('click',e=>{const b=e.currentTarget;b.classList.toggle('on');b.textContent=b.classList.contains('on')?'구독중':'구독'});
+let likes=false;$('like').addEventListener('click',e=>{likes=!likes;e.currentTarget.classList.toggle('on',likes);e.currentTarget.textContent=likes?'♥ 좋아요':'♡ 좋아요';e.currentTarget.setAttribute('aria-pressed',likes)});
+$('share').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(location.href);b.textContent='복사됨'}catch(_){b.textContent='주소창의 링크를 복사하세요'}setTimeout(()=>b.textContent='링크 복사',2000)});
+$('sf').addEventListener('submit',e=>{e.preventDefault();const q=$('sq').value.trim();const i=SC.findIndex(s=>s.n.includes(q));if(q&&i>=0)go(SC[i].t)});
+}
+</script>
+</body>
+</html>
